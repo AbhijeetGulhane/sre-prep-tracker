@@ -1237,9 +1237,9 @@ function taskHtml(t){
     det="<div class=\"det\">"
       +(t.kind?"<div>"+esc(KIND[t.kind])+"</div>":"")
       +(t.note?"<div>"+esc(t.note)+"</div>":"")
-      +(t.prompt?"<div class=\"pbox\" onclick=\"event.stopPropagation()\"><button class=\"copybtn\" onclick=\"copyPrompt('"+t.id+"',this)\">📋 Copy prompt for Claude</button>"+"<details class=\"pdet\"><summary>Show prompt</summary><pre class=\"ptext\">"+esc(t.prompt)+"</pre></details></div>":"")
+      +(t.prompt?"<div class=\"pbox\" onclick=\"event.stopPropagation()\"><button class=\"copybtn\" onclick=\"copyPrompt('"+t.id+"',this)\">📋 Copy prompt for Claude</button>"+"<details class=\"pdet\""+dAttr("p:"+t.id)+"><summary>Show prompt</summary><pre class=\"ptext\">"+esc(t.prompt)+"</pre></details></div>":"")
       +(t.done?"<div><b>Done when:</b> "+esc(t.done)+"</div>":"")
-      +(t.check?"<details class=\"pdet\" onclick=\"event.stopPropagation()\"><summary>Check after (answer key — not before)</summary><div>"+esc(t.check)+"</div></details>":"")
+      +(t.check?"<details class=\"pdet\""+dAttr("c:"+t.id)+" onclick=\"event.stopPropagation()\"><summary>Check after (answer key — not before)</summary><div>"+esc(t.check)+"</div></details>":"")
       +(t.url?"<div><a href=\""+esc(t.url)+"\" target=\"_blank\" rel=\"noopener\">Open ↗</a></div>":"")
       +"<button class=\"skipbtn\" onclick=\"event.stopPropagation();toggleSkip('"+t.id+"')\">"+(skip?"Undo skip":"Skip — drop it (won't count as missed)")+"</button>"
       +"</div>";
@@ -1676,7 +1676,7 @@ function bonusGroups(list,label,showD){
   var groups={},order=[];list.forEach(function(b){var g=b.tp||label;if(!groups[g]){groups[g]=[];order.push(g);}groups[g].push(b);});
   var h="";order.forEach(function(g){var it=groups[g];var dn=it.filter(function(b){return STATE.checked[b.id]===true;}).length;var rd=it.filter(function(b){return STATE.redo[b.id];}).length;
     var cnt={E:0,M:0,H:0};it.forEach(function(b){if(cnt[b.d]!==undefined)cnt[b.d]++;});
-    h+="<details class=\"group bgrp\"><summary class=\"ghead tblock\">"+esc(g)+" <span style=\"color:var(--muted);font-weight:500\">· "+dn+"/"+it.length+(showD?" · "+cnt.E+"E "+cnt.M+"M "+cnt.H+"H":"")+(rd?" · 🔁 "+rd:"")+"</span></summary>";
+    var gk=label+":"+g;h+="<details class=\"group bgrp\""+dAttr("bg:"+gk)+"><summary class=\"ghead tblock\">"+esc(g)+" <span style=\"color:var(--muted);font-weight:500\">· "+dn+"/"+it.length+(showD?" · "+cnt.E+"E "+cnt.M+"M "+cnt.H+"H":"")+(rd?" · 🔁 "+rd:"")+"</span></summary>";
     it.forEach(function(b){h+=taskHtml(b);});h+="</details>";});
   return h;
 }
@@ -1746,6 +1746,10 @@ function copyPrompt(id,btn){var t=TASKS.find(function(x){return x.id===id;});if(
   var ok=function(){var o=btn.textContent;btn.textContent="Copied ✓";setTimeout(function(){btn.textContent=o;},1500);};
   var fb=function(){var a=document.createElement("textarea");a.value=t.prompt;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy");ok();}catch(e){}document.body.removeChild(a);};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.prompt).then(ok,fb);else fb();}
+// remember which <details> are open so a re-render (tick, expand) does not collapse them
+var DOPEN={};try{DOPEN=JSON.parse(localStorage.getItem("sre-dopen")||"{}")||{};}catch(e){DOPEN={};}
+function dAttr(k){return " data-dk=\""+esc(k)+"\" ontoggle=\"dTog(this)\""+(DOPEN[k]?" open":"");}
+function dTog(el){var k=el.getAttribute("data-dk");if(el.open)DOPEN[k]=1;else delete DOPEN[k];try{localStorage.setItem("sre-dopen",JSON.stringify(DOPEN));}catch(e){}}
 function toggleOpen(id){STATE.open[id]=!STATE.open[id];render();}
 function toggleRedo(id){
   if(STATE.redo[id])delete STATE.redo[id];else STATE.redo[id]=true;
